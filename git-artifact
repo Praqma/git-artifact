@@ -385,10 +385,13 @@ cmd_add-as-submodule() {
     fi
 
     # Ensure parent dir for the submodule gitdir exists (supports nested paths)
-    mkdir -p ".git/modules/"
     local modules_gitdir=".git/modules/${arg_path}"
+    mkdir -p "$(dirname "${modules_gitdir}")"
     echo "Cloning repo into ${modules_gitdir} with working tree: ${arg_path}"
-    git clone --single-branch --no-tags --separate-git-dir="${modules_gitdir}" "${arg_remoteurl}" "${arg_path}"
+    git clone --single-branch --no-tags --separate-git-dir="${modules_gitdir}" "${arg_remoteurl}" "${arg_path}" || {
+        echo "ERROR: Cloning the submodule repository failed"
+        return 1
+    }
 
     echo "Adding the repo as submodule"
     git submodule add --force "${arg_remoteurl}" "${arg_path}"
@@ -482,10 +485,12 @@ function need_workspace() {
 }
 
 main () {
-    [[ ${debug:-} == true ]] && {
+    arg_debug=
+    if [[ ${debug:-} == true ]] ; then 
         debug "debug: ${debug}"
+        arg_debug=1
         set -x
-    }
+    fi
     if [[ $# -eq 0 ]] ; then
         set -- -h
     fi
@@ -493,7 +498,6 @@ main () {
     # Set the arguments array for "real" flag parsing.
     eval "$set_args"
     # Begin "real" flag parsing.
-    arg_debug=
     arg_artifacttag=
     arg_branch=
     arg_path=
